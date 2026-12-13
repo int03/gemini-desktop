@@ -86,14 +86,6 @@ pub fn create_main_window(app: &AppHandle, profile_override: Option<&str>) -> ta
         (profile, settings.clone())
     };
 
-    let user_agent = if cfg!(target_os = "windows") {
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36"
-    } else if cfg!(target_os = "macos") {
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36"
-    } else {
-        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36"
-    };
-
     let initial_url = if can_reach_gemini() {
         WebviewUrl::External("https://gemini.google.com".parse().unwrap())
     } else {
@@ -113,7 +105,6 @@ pub fn create_main_window(app: &AppHandle, profile_override: Option<&str>) -> ta
     .decorations(true)
     .resizable(true)
     .always_on_top(false)
-    .user_agent(user_agent)
     .initialization_script(webview_scripts::INIT_SCRIPT)
     .on_navigation(move |url: &tauri::Url| {
         let scheme = url.scheme();
@@ -282,20 +273,6 @@ pub async fn replace_main_window_for_profile(
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    #[cfg(target_os = "windows")]
-    {
-        let required_flags = "--disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-renderer-backgrounding";
-        let existing = std::env::var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").unwrap_or_default();
-        if !existing.contains("--disable-background-timer-throttling") {
-            let updated = if existing.trim().is_empty() {
-                required_flags.to_string()
-            } else {
-                format!("{} {}", existing.trim(), required_flags)
-            };
-            std::env::set_var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", updated);
-        }
-    }
-
     #[cfg(target_os = "linux")]
     {
         // Disable DMABUF renderer on Linux to prevent white screen issues caused by GPU driver incompatibilities.
